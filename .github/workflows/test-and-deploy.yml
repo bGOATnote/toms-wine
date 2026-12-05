@@ -1,0 +1,51 @@
+name: Test and deploy
+# Every change (code or Tom's list) runs the release checks. The site only updates when
+# all checks pass, and it gets exactly the files that were checked.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install test tools
+        working-directory: tests
+        run: |
+          npm install --no-audit --no-fund
+          npx playwright install --with-deps chromium
+      - name: Serve the site
+        run: python3 -m http.server 8768 > /tmp/server.log 2>&1 &
+      - name: Run release checks
+        working-directory: tests
+        run: node run.js
+      - name: Collect the public files only
+        run: |
+          mkdir _site
+          cp index.html app.js sw.js wines.json manifest.json icon-192.png icon-512.png apple-touch-icon.png .nojekyll _site/
+          cp -r fonts _site/
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

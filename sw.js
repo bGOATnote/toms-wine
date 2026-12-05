@@ -1,0 +1,28 @@
+// Lets the site open with no Wi-Fi (in the cellar). Always tries the network first so
+// updates show right away; uses the saved copy only if the network fails or is very slow.
+const CACHE = 'toms-wine-v1';
+const FILES = ['./', 'index.html', 'app.js', 'wines.json', 'manifest.json', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png',
+  'fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2', 'fonts/atkinson-hyperlegible-next-latin-ext-wght-normal.woff2'];
+
+self.addEventListener('install', e => {
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
+});
+self.addEventListener('activate', e => {
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+});
+self.addEventListener('fetch', e => {
+  const req = e.request;
+  if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
+  e.respondWith((async () => {
+    const cache = await caches.open(CACHE);
+    const net = fetch(req).then(r => { if (r.ok) cache.put(req, r.clone()); return r; });
+    const slow = new Promise(res => setTimeout(res, 4000, null)); // weak signal: don't wait forever
+    try {
+      const r = await Promise.race([net, slow]);
+      if (r) return r;
+    } catch (err) { /* offline */ }
+    const hit = await cache.match(req, { ignoreSearch: true }) || (req.mode === 'navigate' ? await cache.match('index.html') : null);
+    if (hit) return hit;
+    return net;
+  })());
+});

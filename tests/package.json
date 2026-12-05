@@ -1,0 +1,10 @@
+{
+  "name": "toms-wine-tests",
+  "private": true,
+  "description": "Release checks for Tom's Wine Cellar. Serve the repo root on port 8768, then run `node run.js` from this folder.",
+  "scripts": { "test": "node run.js" },
+  "devDependencies": {
+    "playwright": "1.63.0",
+    "axe-core": "4.14.1"
+  }
+}
