@@ -2,7 +2,7 @@
 
 Tom’s wine list as a website: what is on each shelf, how many bottles are left, and which to open next. Large text, big buttons, and one tap to log a bottle.
 
-**Open it:** https://bgoatnote.github.io/toms-wine/
+**Open it:** https://wine.thegoatnote.com (also reachable at https://bgoatnote.github.io/toms-wine/, which forwards there)
 
 ## For Tom
 

@@ -1,6 +1,6 @@
 # Tom’s Wine Cellar
 
-Wine list website for Brandon’s friend Tom (in his 70s, a skier). Static site on GitHub Pages; no server, no build step. Tom edits the list on the site itself; changes are saved to `wines.json` in this repo through the GitHub contents API.
+Wine list website for Brandon’s friend Tom (in his 70s, a skier). Live at https://wine.thegoatnote.com (GitHub Pages custom domain; DNS is a CNAME `wine` → `bgoatnote.github.io` in GoDaddy). Static site on GitHub Pages; no server, no build step. Tom edits the list on the site itself; changes are saved to `wines.json` in this repo through the GitHub contents API.
 
 ## Files
 - `index.html`: markup and CSS. `app.js`: the app. `sw.js`: offline. `wines.json`: Tom’s live list (Tom’s edits commit to it; never reset it).
