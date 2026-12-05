@@ -294,6 +294,12 @@ const COLOR_WORD = { red: 'Red', white: 'White', rose: 'Rosé', sparkling: 'Spar
 const label = w => w.name + (w.vintage ? ' ' + w.vintage : '');
 const grapeText = w => (w.grape && norm(w.grape) !== norm(w.name)) ? w.grape : COLOR_WORD[colorOf(w)] + ' wine';
 const sideWord = s => (s === 'L' ? 'Left' : 'Right');
+// Vivino has no public API and its terms forbid automated access, so the site only links to it.
+const GENERIC_GRAPE = /^(red|white|red blend|white blend|rose|rosé|sparkling|other)$/i;
+function vivinoUrl(name, grape, vintage) {
+  const q = [name, grape && !GENERIC_GRAPE.test(grape) && norm(grape) !== norm(name) ? grape : '', vintage || ''].filter(Boolean).join(' ');
+  return 'https://www.vivino.com/search/wines?q=' + encodeURIComponent(q);
+}
 function shelfText(shelf) {
   const m = /^(\d+)([LR])$/.exec(shelf || '');
   return m ? `Shelf ${m[1]} · ${sideWord(m[2])}` : 'No shelf yet';
@@ -360,7 +366,7 @@ function card(w, opts) {
   const others = doc.wines.filter(x => x.id !== w.id && x.bottles > 0 && sameWine(x, w));
   const rating = w.rating == null
     ? '<span class="rt">Not rated</span>'
-    : `<span class="rt">${trail(tier, 18)}<span class="sr">Rated </span>${w.rating.toFixed(1)}<span class="sr"> out of 5</span></span>`;
+    : `<span class="rt">${trail(tier, 18)}<span class="sr">Vivino rating </span>${w.rating.toFixed(1)}<span class="sr"> out of 5</span></span>`;
   return `<article class="card${w.bottles === 1 ? ' low' : ''}" aria-labelledby="n-${id}">
   <div class="card-top">
     <div>
@@ -370,14 +376,15 @@ function card(w, opts) {
     <p class="countbox"><b>${w.bottles}</b><span>${w.bottles === 1 ? 'bottle' : 'bottles'}</span>${w.bottles === 1 ? '<span class="lastone">Last one</span>' : ''}</p>
   </div>
   ${w.note ? `<p class="note">${esc(w.note)}</p>` : ''}
-  <div class="facts">
-    ${o.noShelf ? '<span></span>' : `<p class="where${w.shelf ? '' : ' noshelf'}">${rack(w.shelf)}<span>${shelfText(w.shelf)}</span></p>`}
-    <button class="btn btn-quiet" type="button" data-act="edit" data-id="${id}">Edit<span class="sr"> ${esc(label(w))}</span></button>
-  </div>
+  <p class="where${w.shelf ? '' : ' noshelf'}">${rack(w.shelf)}<span>${shelfText(w.shelf)}</span></p>
   ${others.length ? `<p class="also">Also on ${others.map(x => `${shelfText(x.shelf)} (${plural(x.bottles, 'bottle', 'bottles')})`).join(' and ')}</p>` : ''}
   <div class="btns">
     <button class="btn btn-wine" type="button" data-act="drink" data-id="${id}"><span aria-hidden="true">−</span> Drank one<span class="sr"> of ${esc(label(w))}</span></button>
     <button class="btn btn-line" type="button" data-act="more" data-id="${id}"><span aria-hidden="true">+</span> Add one<span class="sr"> of ${esc(label(w))}</span></button>
+  </div>
+  <div class="btns2">
+    <button class="btn btn-quiet" type="button" data-act="edit" data-id="${id}">Edit<span class="sr"> ${esc(label(w))}</span></button>
+    <a class="btn btn-quiet" href="${esc(vivinoUrl(w.name, w.grape, w.vintage))}" target="_blank" rel="noopener noreferrer">Vivino <span aria-hidden="true">↗</span><span class="sr"> page for ${esc(label(w))} (opens Vivino)</span></a>
   </div>
 </article>`;
 }
@@ -609,11 +616,12 @@ function openForm(w, opts) {
     <div class="field"><label for="f-year">Year</label>
       <input class="inp" id="f-year" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="For example 2021" value="${v.vintage || ''}" aria-describedby="e-year h-year">
       <p class="hint" id="h-year">Leave empty if there is no year.</p><p class="err" id="e-year"></p></div>
-    <div class="field"><span class="lab" id="l-rating">Rating (out of 5)</span>
+    <div class="field"><span class="lab" id="l-rating">Vivino rating (out of 5)</span>
       <div class="stepper"><button class="btn btn-quiet" type="button" data-act="step" data-for="f-rating" data-d="-0.1" aria-label="Lower rating">−</button>
       <input class="inp" id="f-rating" inputmode="decimal" maxlength="3" autocomplete="off" placeholder="—" value="${v.rating == null ? '' : v.rating.toFixed(1)}" aria-labelledby="l-rating" aria-describedby="e-rating h-rating">
       <button class="btn btn-quiet" type="button" data-act="step" data-for="f-rating" data-d="0.1" aria-label="Raise rating">+</button></div>
-      <p class="hint" id="h-rating">Like your Vivino scores. Leave empty if not rated.</p><p class="err" id="e-rating"></p></div>
+      <p class="hint" id="h-rating">Leave empty if not rated.</p><p class="err" id="e-rating"></p>
+      <a class="btn btn-quiet" id="f-vivino" href="${esc(vivinoUrl(v.name, v.grape, v.vintage))}" target="_blank" rel="noopener noreferrer">Look up on Vivino <span aria-hidden="true">↗</span></a></div>
   </div>
   <div class="field"><span class="lab" id="l-bottles">How many bottles</span>
     <div class="stepper"><button class="btn btn-quiet" type="button" data-act="step" data-for="f-bottles" data-d="-1" aria-label="One fewer bottle">−</button>
@@ -625,8 +633,7 @@ function openForm(w, opts) {
     <div class="pick">${sc.sides}</div><p class="err" id="e-shelf"></p></fieldset>
   <div class="field"><label for="f-note">Note</label>
     <input class="inp" id="f-note" maxlength="140" autocomplete="off" placeholder="For example: Needs time, or Gift from Bob" value="${esc(v.note)}"></div>
-  ${isNew ? '' : `<p style="margin:0"><a class="linkout" href="https://www.vivino.com/search/wines?q=${encodeURIComponent(v.name + (v.vintage ? ' ' + v.vintage : ''))}" target="_blank" rel="noopener noreferrer">Look up ${esc(label(v))} on Vivino ↗</a></p>
-  <div><button class="btn btn-danger" type="button" data-act="remove" data-id="${esc(v.id)}">Remove from the list</button></div>`}`;
+  ${isNew ? '' : `<div><button class="btn btn-danger" type="button" data-act="remove" data-id="${esc(v.id)}">Remove from the list</button></div>`}`;
   const foot = `<button class="btn btn-wine" type="button" data-act="save">${isNew ? 'Add to the cellar' : 'Save'}</button><button class="btn btn-quiet" type="button" data-act="close">Cancel</button>`;
   openModal(title, body, foot, { focus: isNew && !o.shelf ? '#f-name' : null });
 
@@ -650,6 +657,11 @@ function openForm(w, opts) {
   };
   $('#f-name').addEventListener('change', fill);
   $('#f-name').addEventListener('input', () => { if (names.some(n => norm(n) === norm($('#f-name').value.trim()))) fill(); });
+  const viv = () => {
+    const gv = g.value === '__other' ? g2.value.trim() : g.value;
+    $('#f-vivino').href = vivinoUrl($('#f-name').value.trim() || 'wine', gv, /^\d{4}$/.test($('#f-year').value.trim()) ? $('#f-year').value.trim() : '');
+  };
+  ['#f-name', '#f-year', '#f-grape', '#f-grape2'].forEach(sel => { $(sel).addEventListener('input', viv); $(sel).addEventListener('change', viv); });
   $('#modal [data-act="save"]').addEventListener('click', () => saveForm(v, isNew, o));
 }
 function step(id, d) {
@@ -747,9 +759,10 @@ function openPick() {
   const body = `<p style="margin:0;font-size:1.1rem">Picked from your best-rated bottles. Wines marked “Needs time” are left out.</p>
   <div class="pickcard"><span class="ticket">${trail(tierOf(pick.rating), 18)} Tonight’s pick</span>
     <h3 class="name">${esc(pick.name)}${pick.vintage ? ` <span class="yr">${pick.vintage}</span>` : ''}</h3>
-    <p class="grape"><span class="wdot ${colorOf(pick)}" aria-hidden="true"></span>${esc(grapeText(pick))}${pick.rating == null ? '' : ` · rated ${pick.rating.toFixed(1)}`}</p>
+    <p class="grape"><span class="wdot ${colorOf(pick)}" aria-hidden="true"></span>${esc(grapeText(pick))}${pick.rating == null ? '' : ` · Vivino ${pick.rating.toFixed(1)}`}</p>
     <p class="where">${rack(pick.shelf, 1.6)}<span>${shelfText(pick.shelf)}</span></p>
-    <p class="count"><b>${pick.bottles}</b> ${pick.bottles === 1 ? 'bottle' : 'bottles'}</p></div>`;
+    <p class="count"><b>${pick.bottles}</b> ${pick.bottles === 1 ? 'bottle' : 'bottles'}</p>
+    <p style="margin:0"><a class="btn btn-quiet" href="${esc(vivinoUrl(pick.name, pick.grape, pick.vintage))}" target="_blank" rel="noopener noreferrer">See it on Vivino <span aria-hidden="true">↗</span></a></p></div>`;
   openModal('Après-ski pick', body,
     `<button class="btn btn-wine" type="button" data-act="pickdrink" data-pid="${esc(pick.id)}">Open it (mark one drunk)</button><button class="btn btn-line" type="button" data-act="pick">Pick another</button>`);
 }

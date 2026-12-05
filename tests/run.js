@@ -97,6 +97,9 @@ async function checkLoad(browser) {
   check((await p.textContent('article.card h3')).trim() === 'Morisoli-Borges 2017', 'the top-rated wine (Morisoli-Borges 2017) is first');
   check(await p.isVisible('details.finished') && /\(2\)/.test(await p.textContent('details.finished summary')), 'two finished wines are tucked away under “Finished wines”');
   check((await p.textContent('#syncText')).trim() === 'Saved', 'status says Saved');
+  const viv = await p.$eval('article.card a[href*="vivino.com"]', a => ({ href: a.href, target: a.target, rel: a.rel }));
+  check(viv.href === 'https://www.vivino.com/search/wines?q=Morisoli-Borges%20Cabernet%202017' && viv.target === '_blank' && /noopener/.test(viv.rel), 'each wine has a Vivino button that searches Vivino for it in a new tab');
+  check(await p.$$eval('article.card', cs => cs.every(c => c.querySelector('a[href^="https://www.vivino.com/search/wines?q="]'))), 'every wine card has its Vivino button');
   check(!p.errors.length, 'no page errors' + (p.errors.length ? ': ' + p.errors.join(' | ') : ''));
   await axe(p, 'best-first view');
   await p.click('[data-view="shelf"]');
@@ -139,6 +142,8 @@ async function checkForm(browser) {
   await p.fill('#f-name', 'Butala');
   await p.dispatchEvent('#f-name', 'change');
   check(await p.inputValue('#f-grape') === 'Cabernet' && await p.inputValue('#f-rating') === '4.5', 'typing a known name fills in its grape and rating');
+  await p.fill('#f-year', '2022');
+  check(await p.getAttribute('#f-vivino', 'href') === 'https://www.vivino.com/search/wines?q=Butala%20Cabernet%202022', '“Look up on Vivino” follows what Tom typed (Butala Cabernet 2022)');
   await p.fill('#f-year', '2022');
   await p.click('#modal [data-act="step"][data-for="f-bottles"][data-d="1"]');
   await p.click('#modal [data-act="step"][data-for="f-bottles"][data-d="1"]');

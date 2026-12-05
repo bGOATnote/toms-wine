@@ -20,6 +20,7 @@ Wine list website for Brandon’s friend Tom (in his 70s, a skier). Static site 
 
 ## Privacy and security
 - The page may contact only its own site and `api.github.com`. No CDNs, analytics, fonts from elsewhere or trackers. `noindex` stays on.
+- Vivino is links only (`vivinoUrl`). Vivino has no public API and its terms forbid automated access and scraping: never fetch, scrape or schedule jobs against Vivino.
 - Keep the Content-Security-Policy meta tag; `script-src 'self'` means no inline scripts or inline event handlers.
 - Text from `wines.json`, the form or a backup file goes through `esc()` before it reaches `innerHTML`.
 

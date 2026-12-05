@@ -12,6 +12,7 @@ Tom’s wine list as a website: what is on each shelf, how many bottles are left
 - When the last bottle is gone, the wine moves to **Finished wines** at the bottom. Tap **Bought more** when you restock it.
 - **Add a wine**: type the name; if you have had it before, the grape and rating fill in. Pick the shelf number and Left or Right.
 - **Edit** changes anything about a wine, or removes it.
+- **Vivino** on each wine opens it on Vivino (in the Vivino app if it is installed). When adding a wine, **Look up on Vivino** searches for what you typed so you can copy its rating. Ratings are Vivino ratings out of 5.
 - **Pick a bottle for me** picks one of your best-rated bottles and leaves out ones marked “Needs time”.
 - **Find a wine** searches names, grapes and years. Type `2R` or `shelf 2 right` to see a shelf.
 - **Print this list** prints a table like the paper copy, with empty rows for notes.
@@ -34,6 +35,7 @@ Without a key the site still works fully; changes stay on that one device.
 - `wines.json` is the list. One wine per line, so the GitHub history shows each change (“Tom’s cellar: Drank one Caymus 2019”). Brandon can also edit it on GitHub directly.
 - Each change is saved on the device first, then sent to GitHub through the contents API. Changes are replayed on top of the newest list, so two devices don’t overwrite each other. With no internet (the cellar), changes wait and go up later.
 - `sw.js` lets the site open with no internet.
+- Vivino: links only. Vivino has no public API, and its terms forbid automated access and scraping, so the site never fetches from Vivino; Tom opens Vivino himself.
 - Undo any change ever made: every save is a commit, so the GitHub history is a full record.
 
 ## Checks and release
