@@ -11,6 +11,7 @@ Wine list website for Brandon’s friend Tom (in his 70s, a skier). Static site 
 - CI runs the same checks; the site deploys only if they pass. Never deploy around a failing check.
 - For any visual change, look at screenshots at 390px, 820px (iPad) and desktop, and at the Largest text size.
 - Pull before pushing: Tom’s edits land on `main` as commits from his device at any time.
+- When `app.js` changes, bump `app.js?v=N` in `index.html` and in `sw.js` (FILES and CACHE). GitHub Pages lets browsers keep files for 10 minutes.
 
 ## Saving (do not break)
 - Every change is an operation (`adj`, `put`, `set`, `del`, `all`) stored in localStorage first, then sent to GitHub and replayed on the newest `wines.json`. A 409 means another device saved: pull and replay, never overwrite.
